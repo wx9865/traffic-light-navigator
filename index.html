@@ -37,6 +37,7 @@
     --radius-card: 22px;
     --radius-field: 15px;
     --sheet-max: 56dvh;
+    --sheet-visible: 56dvh;
     --blur: blur(28px) saturate(165%);
     --blur-soft: blur(18px) saturate(150%);
   }
@@ -228,7 +229,7 @@
   .map-controls {
     position: absolute;
     right: 14px;
-    bottom: calc(var(--sheet-max) + 14px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--sheet-visible) + 14px + env(safe-area-inset-bottom, 0px));
     z-index: 18;
     display: flex; flex-direction: row; gap: 8px;
     transition: bottom .3s ease;
@@ -281,6 +282,18 @@
   .sheet-head h2 { margin: 0; font-size: 1.28rem; line-height: 1.18; letter-spacing: -.035em; font-weight: 720; }
   .sheet-sub { margin: 4px 0 0; color: var(--text-2); font-size: .70rem; line-height: 1.4; display: flex; flex-direction: column; gap: 1px; }
   .sheet-sub .stats { color: var(--text-3); font-size: .62rem; }
+  .sheet-head-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+  .sheet-toggle { width: 34px; height: 34px; box-shadow: none; background: var(--bg-subtle); border-color: var(--line); color: var(--text-2); }
+  .sheet-toggle svg { transition: transform .3s cubic-bezier(.22,.9,.28,1); }
+  .sheet.collapsed { max-height: 76px; }
+  .sheet.collapsed .next-hud,
+  .sheet.collapsed .sheet-body,
+  .sheet.collapsed .eyebrow,
+  .sheet.collapsed .sheet-sub { display: none; }
+  .sheet.collapsed .sheet-head { padding-top: 8px; padding-bottom: 8px; align-items: center; }
+  .sheet.collapsed .sheet-head h2 { font-size: 1.02rem; letter-spacing: -.025em; }
+  .sheet.collapsed .sheet-toggle svg { transform: rotate(180deg); }
+  .sheet.collapsed .sheet-toggle { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .speed-chip {
     flex: 0 0 auto;
     padding: 7px 11px;
@@ -470,6 +483,16 @@
   .button-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
   .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
   .modal-actions .primary-btn, .modal-actions .secondary-btn { flex: 1; }
+  .setup-actions {
+    position: sticky;
+    bottom: -18px;
+    z-index: 4;
+    margin: 12px -16px 0;
+    padding: 10px 16px 0;
+    background: var(--bg-elevated-strong);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 22px rgba(0,0,0,.045);
+  }
 
   .switch { position: relative; width: 50px; height: 30px; flex: 0 0 auto; }
   .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; z-index: 2; }
@@ -523,7 +546,7 @@
   }
 
   .toast {
-    position: absolute; left: 50%; bottom: calc(var(--sheet-max) + 24px + env(safe-area-inset-bottom, 0px));
+    position: absolute; left: 50%; bottom: calc(var(--sheet-visible) + 24px + env(safe-area-inset-bottom, 0px));
     transform: translate(-50%, 12px);
     z-index: 80;
     max-width: min(calc(100% - 44px), 420px);
@@ -614,10 +637,10 @@
     html[data-theme="dark"] .sheet, html[data-theme="dark"] .modal-sheet { border-bottom: 1px solid rgba(255,255,255,.08); }
     .modal-sheet { transform: translate(-50%, 0); opacity: 0; pointer-events: none; }
     .modal-sheet.show { opacity: 1; pointer-events: auto; }
-    .map-controls { right: calc(50% - 300px); bottom: calc(var(--sheet-max) + 40px); }
+    .map-controls { right: calc(50% - 300px); bottom: calc(var(--sheet-visible) + 34px); }
     .status-pill { left: calc(50% - 290px); }
     .hint { top: calc(200px + env(safe-area-inset-top, 0px)); }
-    .toast { bottom: calc(var(--sheet-max) + 50px); }
+    .toast { bottom: calc(var(--sheet-visible) + 44px); }
   }
   @media (max-width: 370px) {
     .brand h1 { font-size: 1.55rem; }
@@ -694,7 +717,12 @@
         <h2 id="sheetTitle">全程路线</h2>
         <p class="sheet-sub" id="sheetSub">设置起点和终点后生成路线</p>
       </div>
-      <button id="speedChip" class="speed-chip" type="button">均速 <b id="speedChipValue">40</b></button>
+      <div class="sheet-head-actions">
+        <button id="sheetToggle" class="icon-btn small sheet-toggle" type="button" aria-label="收起路线面板" aria-expanded="true">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <button id="speedChip" class="speed-chip" type="button">均速 <b id="speedChipValue">40</b></button>
+      </div>
     </div>
 
     <div id="nextHud" class="next-hud" hidden>
@@ -740,7 +768,7 @@
       <div class="field">
         <label for="startAddress">起点</label>
         <div class="input-row">
-          <input id="startAddress" type="text" autocomplete="off" placeholder="例如：望京 SOHO">
+          <input id="startAddress" type="text" autocomplete="off" enterkeyhint="search" placeholder="例如：北京市朝阳区望京SOHO">
           <button id="startSearch" class="inline-btn" type="button">搜索</button>
         </div>
         <div class="field-actions">
@@ -751,7 +779,7 @@
       <div class="field">
         <label for="endAddress">终点</label>
         <div class="input-row">
-          <input id="endAddress" type="text" autocomplete="off" placeholder="例如：国贸三期">
+          <input id="endAddress" type="text" autocomplete="off" enterkeyhint="search" placeholder="例如：北京市朝阳区国贸三期">
           <button id="endSearch" class="inline-btn" type="button">搜索</button>
         </div>
         <div class="field-actions">
@@ -759,9 +787,9 @@
           <span id="endNameLabel" class="field-hint"></span>
         </div>
       </div>
-      <p class="field-hint" style="margin:2px 3px 0">生成后，起终点和红绿灯都可以直接在地图上拖动调整。</p>
-      <div class="button-stack">
-        <button id="generateBtn" class="primary-btn" type="button">生成通勤路线</button>
+      <p class="field-hint" style="margin:2px 3px 0">生成后会自动保存到本机；起终点和红绿灯都可以直接在地图上拖动调整。</p>
+      <div class="button-stack setup-actions">
+        <button id="generateBtn" class="primary-btn" type="button">生成并保存通勤路线</button>
         <button id="setupCancel" class="secondary-btn" type="button">取消</button>
       </div>
     </div>
@@ -1010,6 +1038,7 @@
     pickEndpoint: null,
     setupOpen: false,
     settingsOpen: false,
+    sheetCollapsed: false,
     detailId: null,
     detailRouteId: null,
     detailAutoEta: '',
@@ -1182,9 +1211,38 @@
         routes: state.routes,
         activeRoute: state.activeRoute
       }));
+      state.storageError = false;
+      return true;
     } catch (err) {
-      /* storage may be full or disabled */
+      state.storageError = true;
+      return false;
     }
+  }
+
+  function updateSheetMetrics() {
+    const sheet = $('sheet');
+    if (!sheet) return;
+    const height = Math.max(64, Math.round(sheet.getBoundingClientRect().height));
+    document.documentElement.style.setProperty('--sheet-visible', `${height}px`);
+  }
+
+  function setSheetCollapsed(collapsed, options = {}) {
+    state.sheetCollapsed = Boolean(collapsed);
+    const sheet = $('sheet');
+    const toggle = $('sheetToggle');
+    if (!sheet) return;
+    sheet.classList.toggle('collapsed', state.sheetCollapsed);
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(!state.sheetCollapsed));
+      toggle.setAttribute('aria-label', state.sheetCollapsed ? '展开路线面板' : '收起路线面板');
+    }
+    setTimeout(() => {
+      updateSheetMetrics();
+      if (options.fit !== false && state.stationary) {
+        const route = activeRoute();
+        if (route && route.path) fitPath(route.path);
+      }
+    }, 360);
   }
 
   function haversineM(lng1, lat1, lng2, lat2) {
@@ -2009,11 +2067,14 @@
         lights: oldHome ? reprojectLights(oldHome.lights, homeRaw.path) : []
       };
       if (!state.routes[state.activeRoute]) state.activeRoute = 'toWork';
-      saveState();
+      const saved = saveState();
+      if (state.sheetCollapsed) setSheetCollapsed(false, { fit: false });
       closeSetup(false);
       renderAll();
       fitPath(activeRoute().path);
-      showToast('路线已生成，点 + 在路线上添加红绿灯', 3000);
+      showToast(saved
+        ? '路线已生成并保存到本机，点 + 在路线上添加红绿灯'
+        : '路线已生成，但浏览器未允许本地保存；请关闭无痕模式后重试', 3600);
     } catch (err) {
       showToast(err && err.message ? err.message : '路线生成失败');
     } finally {
@@ -2305,6 +2366,7 @@
       $('sheetEyebrow').textContent = '路线节点';
       $('sheetTitle').textContent = '还没有路线';
       $('sheetSub').textContent = hasEndpoints ? '已设置起终点，等待生成' : '设置起点和终点后生成路线';
+      updateSheetMetrics();
       return;
     }
 
@@ -2354,6 +2416,7 @@
     }
     renderNextHud();
     updateMarkerStates();
+    updateSheetMetrics();
   }
 
   function renderNextHud() {
@@ -2879,6 +2942,30 @@
     $('settingsBtn').addEventListener('click', openSettings);
     $('settingsClose').addEventListener('click', () => closeSettings());
 
+    $('sheetToggle').addEventListener('click', (event) => {
+      event.stopPropagation();
+      setSheetCollapsed(!state.sheetCollapsed);
+    });
+    const sheetHead = document.querySelector('.sheet-head');
+    let sheetTouchStartY = null;
+    if (sheetHead) {
+      sheetHead.addEventListener('touchstart', (event) => {
+        if (event.target.closest('button')) return;
+        sheetTouchStartY = event.touches[0].clientY;
+      }, { passive: true });
+      sheetHead.addEventListener('touchend', (event) => {
+        if (sheetTouchStartY === null) return;
+        const dy = event.changedTouches[0].clientY - sheetTouchStartY;
+        sheetTouchStartY = null;
+        if (dy > 38) setSheetCollapsed(true);
+        else if (dy < -30) setSheetCollapsed(false);
+      }, { passive: true });
+      sheetHead.addEventListener('click', (event) => {
+        if (event.target.closest('button')) return;
+        if (state.sheetCollapsed) setSheetCollapsed(false);
+      });
+    }
+
     $('routeSwitch').addEventListener('click', (event) => {
       const button = event.target.closest('[data-route]');
       if (!button) return;
@@ -3027,6 +3114,7 @@
     window.addEventListener('resize', () => {
       clearTimeout(state.resizeTimer);
       state.resizeTimer = setTimeout(() => {
+        updateSheetMetrics();
         if (state.stationary || !state.current) {
           if (activeRoute()) fitPath(activeRoute().path);
         } else if (state.current) {
@@ -3055,6 +3143,7 @@
     updateStatusPill();
     renderRouteSwitch();
     renderSheet();
+    updateSheetMetrics();
     syncSetupFields();
     loadAMap();
     startGps();
