@@ -682,6 +682,24 @@
   html[data-theme="dark"] .pin-label { background: rgba(28,28,30,.92); color: #F5F5F7; border-color: rgba(255,255,255,.10); }
   html[data-theme="dark"] .pin-label .pin-sub { color: #A1A1A6; }
 
+  .current-location { position: relative; width: 28px; height: 28px; }
+  .current-location .cl-pulse {
+    position: absolute; inset: -8px; border-radius: 50%;
+    background: rgba(10,132,255,.18);
+    animation: locatePulse 2.2s ease-out infinite;
+  }
+  .current-location .cl-dot {
+    position: absolute; inset: 5px; border-radius: 50%;
+    background: #0A84FF;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 9px rgba(0,0,0,.28);
+  }
+  @keyframes locatePulse {
+    0% { transform: scale(.72); opacity: .85; }
+    70% { transform: scale(1.25); opacity: 0; }
+    100% { transform: scale(1.25); opacity: 0; }
+  }
+
   .light-marker {
     display: flex; align-items: center; gap: 5px;
     padding: 5px 8px 5px 6px;
@@ -968,6 +986,13 @@
             </div>
           </div>
         </div>
+        <div class="setting-row">
+          <div><div class="label">大陆定位纠偏</div><div class="sub">把浏览器 GPS 坐标转换为高德地图坐标；如定位偏移可关闭</div></div>
+          <div class="switch">
+            <input id="gpsOffsetToggle" type="checkbox">
+            <span class="track"></span><span class="knob"></span>
+          </div>
+        </div>
         <div class="button-stack" style="margin-top:10px">
           <button id="editEndpointsBtn" class="secondary-btn" type="button">编辑起点与终点</button>
           <button id="replanBtn" class="secondary-btn" type="button">重新生成路线</button>
@@ -1057,7 +1082,8 @@
       font: 1,
       averageSpeed: 40,
       voice: true,
-      rate: 1
+      rate: 1,
+      gpsOffset: true
     },
     endpoints: { start: null, end: null },
     routes: { toWork: null, toHome: null },
@@ -1067,6 +1093,8 @@
     geocoder: null,
     drivingReady: false,
     markers: { start: null, end: null, lights: new Map() },
+    currentMarker: null,
+    accuracyCircle: null,
     polyline: null,
     halo: null,
     current: null,
@@ -1228,6 +1256,7 @@
         state.settings.averageSpeed = clamp(Math.round(Number(s.averageSpeed) || 40), 10, 80);
         state.settings.voice = s.voice !== false;
         state.settings.rate = [0.85, 1, 1.2].includes(Number(s.rate)) ? Number(s.rate) : 1;
+        state.settings.gpsOffset = s.gpsOffset !== false;
       }
       state.endpoints.start = normalizeEndpoint(data.endpoints && data.endpoints.start);
       state.endpoints.end = normalizeEndpoint(data.endpoints && data.endpoints.end);
@@ -1297,6 +1326,41 @@
     const dLng = (lng2 - lng1) * Math.PI / 180;
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dLng / 2) ** 2;
     return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
+  }
+
+  function outOfChina(lng, lat) {
+    return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+  }
+
+  function transformLat(x, y) {
+    let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+    ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(y * Math.PI) + 40.0 * Math.sin(y / 3.0 * Math.PI)) * 2.0 / 3.0;
+    ret += (160.0 * Math.sin(y / 12.0 * Math.PI) + 320 * Math.sin(y * Math.PI / 30.0)) * 2.0 / 3.0;
+    return ret;
+  }
+
+  function transformLng(x, y) {
+    let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+    ret += (20.0 * Math.sin(6.0 * x * Math.PI) + 20.0 * Math.sin(2.0 * x * Math.PI)) * 2.0 / 3.0;
+    ret += (20.0 * Math.sin(x * Math.PI) + 40.0 * Math.sin(x / 3.0 * Math.PI)) * 2.0 / 3.0;
+    ret += (150.0 * Math.sin(x / 12.0 * Math.PI) + 300.0 * Math.sin(x / 30.0 * Math.PI)) * 2.0 / 3.0;
+    return ret;
+  }
+
+  function wgs84ToGcj02(lng, lat) {
+    if (outOfChina(lng, lat)) return { lng, lat };
+    const a = 6378245.0;
+    const ee = 0.00669342162296594323;
+    let dLat = transformLat(lng - 105.0, lat - 35.0);
+    let dLng = transformLng(lng - 105.0, lat - 35.0);
+    const radLat = lat / 180.0 * Math.PI;
+    let magic = Math.sin(radLat);
+    magic = 1 - ee * magic * magic;
+    const sqrtMagic = Math.sqrt(magic);
+    dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+    dLng = (dLng * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+    return { lng: lng + dLng, lat: lat + dLat };
   }
 
   function pathMetrics(path) {
@@ -1528,6 +1592,7 @@
       if (fallback) fallback.hidden = true;
       ensurePlugins();
       renderMap();
+      ensureCurrentMarker();
       if (activeRoute() && activeRoute().path) {
         fitPath(activeRoute().path);
       } else if (state.current) {
@@ -1697,6 +1762,39 @@
     state.markers.start = null;
     state.markers.end = null;
     state.markers.lights = new Map();
+  }
+
+  function ensureCurrentMarker() {
+    if (!state.mapReady || !state.map || !window.AMap || !state.current) return;
+    const position = [state.current.lng, state.current.lat];
+    const accuracy = Math.min(500, Math.max(12, Number(state.current.accuracy) || 30));
+    if (!state.currentMarker) {
+      state.currentMarker = new AMap.Marker({
+        map: state.map,
+        position,
+        anchor: 'center',
+        zIndex: 320,
+        bubble: true,
+        title: '当前位置',
+        content: '<div class="current-location"><span class="cl-pulse"></span><span class="cl-dot"></span></div>'
+      });
+      state.accuracyCircle = new AMap.Circle({
+        map: state.map,
+        center: position,
+        radius: accuracy,
+        strokeColor: '#0A84FF',
+        strokeOpacity: 0.45,
+        strokeWeight: 1,
+        fillColor: '#0A84FF',
+        fillOpacity: 0.10,
+        zIndex: 250,
+        bubble: true
+      });
+    } else {
+      state.currentMarker.setPosition(position);
+      state.accuracyCircle.setCenter(position);
+      state.accuracyCircle.setRadius(accuracy);
+    }
   }
 
   function renderMap() {
@@ -2554,6 +2652,8 @@
     if (speed) speed.textContent = String(state.settings.averageSpeed);
     const voiceToggle = $('voiceToggle');
     if (voiceToggle) voiceToggle.checked = state.settings.voice;
+    const gpsOffsetToggle = $('gpsOffsetToggle');
+    if (gpsOffsetToggle) gpsOffsetToggle.checked = state.settings.gpsOffset !== false;
     document.querySelectorAll('[data-rate]').forEach((button) => {
       button.classList.toggle('active', Number(button.dataset.rate) === state.settings.rate);
     });
@@ -2875,16 +2975,22 @@
     } else {
       speedKmh *= 3.6;
     }
-    const movedM = last ? haversineM(last.lng, last.lat, coords.longitude, coords.latitude) : 0;
+    const rawLng = coords.longitude;
+    const rawLat = coords.latitude;
+    const point = state.settings.gpsOffset !== false
+      ? wgs84ToGcj02(rawLng, rawLat)
+      : { lng: rawLng, lat: rawLat };
+    const movedM = last ? haversineM(last.lng, last.lat, point.lng, point.lat) : 0;
     const moving = speedKmh > 4 || (last && movedM > 4 && dt < 4);
     state.current = {
-      lng: round6(coords.longitude),
-      lat: round6(coords.latitude),
+      lng: round6(point.lng),
+      lat: round6(point.lat),
       accuracy: Number(coords.accuracy) || 0,
       speedKmh: clamp(speedKmh, 0, 200),
       timestamp: now
     };
     state.lastPositionAt = now;
+    ensureCurrentMarker();
     if (!activeRoute() && !state.centeredOnCurrent && state.mapReady) {
       centerVisible(state.current.lng, state.current.lat, 13);
       state.centeredOnCurrent = true;
@@ -3213,6 +3319,14 @@
       planRoutes();
     });
     $('voiceToggle').addEventListener('change', (event) => setVoice(event.target.checked));
+    $('gpsOffsetToggle').addEventListener('change', (event) => {
+      state.settings.gpsOffset = event.target.checked;
+      saveState();
+      state.current = null;
+      state.centeredOnCurrent = false;
+      startGps();
+      showToast(event.target.checked ? '已开启大陆定位纠偏' : '已关闭大陆定位纠偏', 1800);
+    });
     $('testVoiceBtn').addEventListener('click', () => {
       if (!state.settings.voice) {
         state.settings.voice = true;
