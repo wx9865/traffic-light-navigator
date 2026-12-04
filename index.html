@@ -261,6 +261,80 @@
   .broadcast-btn.active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 8px 22px var(--accent-soft-2); }
   .broadcast-btn.active i { background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.18); animation: pulse 1.6s infinite; }
 
+  .live-speed {
+    position: absolute;
+    right: 14px;
+    top: calc(178px + env(safe-area-inset-top, 0px));
+    z-index: 17;
+    width: 78px;
+    padding: 9px 8px 8px;
+    border-radius: 19px;
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: var(--blur-soft);
+    backdrop-filter: var(--blur-soft);
+    border: 1px solid rgba(255,255,255,.55);
+    box-shadow: 0 8px 22px rgba(0,0,0,.10);
+    text-align: center;
+    pointer-events: none;
+    animation: speedIn .25s ease both;
+  }
+  html[data-theme="dark"] .live-speed { border-color: rgba(255,255,255,.10); }
+  .live-speed b { display: block; font-size: 1.42rem; line-height: 1; font-weight: 780; letter-spacing: -.05em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .live-speed span { display: block; margin-top: 5px; color: var(--text-3); font-size: .55rem; font-weight: 700; letter-spacing: .04em; }
+  @keyframes speedIn { from { opacity: 0; transform: translateY(-5px) scale(.96); } to { opacity: 1; transform: none; } }
+
+  .stop-panel {
+    position: absolute;
+    left: 14px;
+    top: 38%;
+    transform: translateY(-50%);
+    z-index: 20;
+    width: 162px;
+    padding: 13px 14px 12px;
+    border-radius: 21px;
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border: 1px solid rgba(255,255,255,.55);
+    box-shadow: 0 12px 30px rgba(0,0,0,.13);
+    animation: stopIn .28s cubic-bezier(.22,.9,.28,1) both;
+    cursor: pointer;
+  }
+  html[data-theme="dark"] .stop-panel { border-color: rgba(255,255,255,.10); }
+  .stop-panel.red { border-color: rgba(255,69,58,.20); }
+  .stop-panel.green { border-color: rgba(52,199,89,.22); }
+  .sp-head { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .sp-head > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .62rem; font-weight: 700; color: var(--text-2); }
+  .sp-phase { flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; font-size: .56rem; font-weight: 750; background: var(--red-soft); color: var(--red); }
+  .stop-panel.green .sp-phase { background: var(--green-soft); color: #248A3D; }
+  html[data-theme="dark"] .stop-panel.green .sp-phase { color: #30D158; }
+  .sp-count { display: flex; align-items: baseline; gap: 4px; margin: 4px 0 1px; }
+  .sp-count b { font-size: 2.05rem; line-height: 1; font-weight: 800; letter-spacing: -.06em; font-variant-numeric: tabular-nums; color: var(--text); }
+  .sp-count span { color: var(--text-3); font-size: .60rem; font-weight: 650; }
+  .sp-meta { color: var(--text-3); font-size: .56rem; line-height: 1.35; }
+  .sp-advice { margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--line); color: var(--accent); font-size: .60rem; font-weight: 700; line-height: 1.35; }
+  .stop-panel.wait .sp-advice { color: #B25000; }
+  html[data-theme="dark"] .stop-panel.wait .sp-advice { color: #FF9F0A; }
+  @keyframes stopIn { from { opacity: 0; transform: translate(-8px,-50%) scale(.96); } to { opacity: 1; transform: translate(0,-50%) scale(1); } }
+
+  .nh-advice { margin: 4px 0 0; color: var(--accent); font-size: .60rem; font-weight: 700; line-height: 1.3; }
+  .nh-advice.wait { color: #B25000; }
+  html[data-theme="dark"] .nh-advice.wait { color: #FF9F0A; }
+
+  .timing-inputs { margin: 0 0 9px; padding: 4px 0; border-radius: 17px; background: var(--bg-subtle); border: 1px solid var(--line); }
+  .timing-input-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 12px; }
+  .timing-input-row + .timing-input-row { border-top: 1px solid var(--line); }
+  .timing-input-row label { font-size: .70rem; font-weight: 650; color: var(--text-2); }
+  .number-field { display: flex; align-items: center; gap: 5px; }
+  .number-field input {
+    width: 78px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg-elevated-strong);
+    color: var(--text); text-align: center; font-size: .92rem; font-weight: 720;
+    font-variant-numeric: tabular-nums; outline: none;
+  }
+  .number-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .number-field span { color: var(--text-3); font-size: .60rem; font-weight: 600; }
+
   .hint {
     position: absolute;
     top: calc(186px + env(safe-area-inset-top, 0px));
@@ -341,6 +415,8 @@
     flex: 0 0 auto;
   }
   .next-hud .signal-badge { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); flex: 0 0 auto; }
+  .next-hud .signal-badge.muted { background: var(--bg-subtle); }
+  .next-hud .signal-badge.muted i { background: var(--text-4); box-shadow: none; }
   .next-hud .signal-badge.red { background: var(--red-soft); }
   .next-hud .signal-badge.orange { background: var(--orange-soft); }
   .next-hud .signal-badge i { width: 12px; height: 12px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px rgba(52,199,89,.10); }
@@ -731,6 +807,8 @@
     .modal-sheet.show { opacity: 1; pointer-events: auto; }
     .map-controls { right: calc(50% - 300px); bottom: calc(var(--sheet-visible) + 34px); }
     .broadcast-btn { left: calc(50% - 300px); bottom: calc(var(--sheet-visible) + 34px); }
+    .live-speed { right: calc(50% - 300px); }
+    .stop-panel { left: calc(50% - 300px); }
     .status-pill { left: calc(50% - 290px); }
     .hint { top: calc(200px + env(safe-area-inset-top, 0px)); }
     .toast { bottom: calc(var(--sheet-visible) + 44px); }
@@ -796,6 +874,17 @@
     </button>
   </div>
 
+  <div id="liveSpeed" class="live-speed" hidden aria-live="polite">
+    <b id="liveSpeedValue">0</b><span>km/h</span>
+  </div>
+
+  <aside id="stopPanel" class="stop-panel" hidden>
+    <div class="sp-head"><span id="spName">下一个路口</span><span id="spPhase" class="sp-phase">红灯</span></div>
+    <div class="sp-count"><b id="spCountdown">—</b><span>秒</span></div>
+    <div class="sp-meta" id="spMeta">—</div>
+    <div class="sp-advice" id="spAdvice"></div>
+  </aside>
+
   <button id="broadcastBtn" class="broadcast-btn" type="button" aria-pressed="false">
     <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
     <span id="broadcastLabel">开始播报</span>
@@ -820,7 +909,6 @@
         <button id="sheetToggle" class="icon-btn small sheet-toggle" type="button" aria-label="收起路线面板" aria-expanded="true">
           <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
         </button>
-        <button id="speedChip" class="speed-chip" type="button">均速 <b id="speedChipValue">40</b></button>
       </div>
     </div>
 
@@ -830,6 +918,7 @@
         <p class="nh-kicker">下一红绿灯</p>
         <p class="nh-title" id="nextName">—</p>
         <p class="nh-meta" id="nextMeta">—</p>
+        <p class="nh-advice" id="nextAdvice" hidden></p>
       </div>
       <div class="nh-count"><b id="nextCountdown">—</b><span id="nextState">等待</span></div>
     </div>
@@ -916,16 +1005,18 @@
         <strong id="simpleSignalCountdown">—</strong>
       </div>
 
-      <div class="simple-calibration">
-        <button id="calibrateRed" class="calibrate-btn red" type="button">
-          <span class="cb-dot"></span><b>红灯开始</b><small>变红瞬间点这里</small>
-        </button>
-        <button id="calibrateGreen" class="calibrate-btn green" type="button">
-          <span class="cb-dot"></span><b>绿灯开始</b><small>变绿瞬间点这里</small>
-        </button>
+      <div class="timing-inputs">
+        <div class="timing-input-row">
+          <label for="lightCycleInput">信号周期</label>
+          <div class="number-field"><input id="lightCycleInput" type="number" min="20" max="240" step="5" inputmode="numeric"><span>秒</span></div>
+        </div>
+        <div class="timing-input-row">
+          <label for="lightRedInput">红灯时长</label>
+          <div class="number-field"><input id="lightRedInput" type="number" min="10" max="180" step="5" inputmode="numeric"><span>秒</span></div>
+        </div>
       </div>
 
-      <p class="field-hint" style="text-align:center;margin:2px 8px 12px">只需在变灯瞬间点击。系统会用两次点击的间隔自动计算红灯、绿灯和周期；再点一次红灯开始可学习完整周期。</p>
+      <p class="field-hint" style="text-align:center;margin:2px 8px 12px">绿灯时长自动计算：周期 − 红灯 − 3 秒黄灯。</p>
 
       <div class="timing-summary" id="timingSummary">—</div>
 
@@ -976,16 +1067,6 @@
 
       <div class="setting-card">
         <h4>路线</h4>
-        <div class="setting-row">
-          <div><div class="label">整体预估平均车速</div><div class="sub">用于计算全程与各路口预计到达时间</div></div>
-          <div class="right">
-            <div class="stepper">
-              <button id="speedMinus" type="button">−</button>
-              <span id="averageSpeedValue">40</span>
-              <button id="speedPlus" type="button">+</button>
-            </div>
-          </div>
-        </div>
         <div class="setting-row">
           <div><div class="label">大陆定位纠偏</div><div class="sub">把浏览器 GPS 坐标转换为高德地图坐标；如定位偏移可关闭</div></div>
           <div class="switch">
@@ -1109,6 +1190,7 @@
     settingsOpen: false,
     sheetCollapsed: false,
     voiceActive: false,
+    autoFocusedNext: false,
     detailId: null,
     detailRouteId: null,
     detailAutoEta: '',
@@ -2208,6 +2290,12 @@
         duration: homeRaw.duration,
         lights: oldHome ? reprojectLights(oldHome.lights, homeRaw.path) : []
       };
+      const totalDuration = Math.max(1, Number(workRaw.duration) + Number(homeRaw.duration));
+      const totalDistance = Number(workRaw.distance) + Number(homeRaw.distance);
+      if (totalDistance > 0) {
+        state.settings.averageSpeed = clamp(Math.round(totalDistance / totalDuration * 3.6), 10, 80);
+      }
+      state.autoFocusedNext = false;
       if (!state.routes[state.activeRoute]) state.activeRoute = 'toWork';
       const saved = saveState();
       if (state.sheetCollapsed) setSheetCollapsed(false, { fit: false });
@@ -2510,8 +2598,6 @@
     renderRouteSwitch();
     const route = activeRoute();
     const hasEndpoints = Boolean(state.endpoints.start && state.endpoints.end);
-    const speedChipValue = $('speedChipValue');
-    if (speedChipValue) speedChipValue.textContent = String(state.settings.averageSpeed);
     const empty = $('emptyState');
     const noLights = $('noLights');
     const list = $('nodeList');
@@ -2538,12 +2624,12 @@
     const plan = planForActiveRoute();
     if (empty) empty.hidden = true;
     $('sheetEyebrow').textContent = route.name;
-    $('sheetTitle').textContent = '全程路线';
+    $('sheetTitle').textContent = state.stationary && state.current ? '下一个路口' : '全程路线';
     const origin = state.activeRoute === 'toWork' ? state.endpoints.start : state.endpoints.end;
     const destination = state.activeRoute === 'toWork' ? state.endpoints.end : state.endpoints.start;
     const startName = origin ? markerName(origin.name, '起点') : '起点';
     const endName = destination ? markerName(destination.name, '终点') : '终点';
-    $('sheetSub').innerHTML = `<span>${escapeHtml(startName)} → ${escapeHtml(endName)}</span><span class="stats">${formatDistance(route.distance)} · 约 ${formatDuration(plan ? plan.totalSec : route.duration)} · 均速 ${state.settings.averageSpeed} km/h</span>`;
+    $('sheetSub').innerHTML = `<span>${escapeHtml(startName)} → ${escapeHtml(endName)}</span><span class="stats">${formatDistance(route.distance)} · 约 ${formatDuration(plan ? plan.totalSec : route.duration)}</span>`;
 
     if (list) {
       if (!route.lights.length) {
@@ -2561,6 +2647,25 @@
     updateSheetMetrics();
   }
 
+  function speedAdvice(light, distanceM) {
+    if (!light || !(distanceM > 0) || distanceM > 500) return null;
+    const signal = signalAt(light, Date.now() / 1000);
+    let targetSec;
+    if (signal.color === 'green' && signal.remainingSec >= 4) {
+      targetSec = Math.max(2, signal.remainingSec - 2);
+    } else if (signal.color === 'yellow') {
+      targetSec = signal.remainingSec + light.redSec + 2;
+    } else {
+      targetSec = signal.remainingSec + 2;
+    }
+    if (targetSec <= 1) return null;
+    const kmh = distanceM / targetSec * 3.6;
+    if (kmh < 8) return { tone: 'wait', text: '保持低速滑行，等下一个绿灯更稳' };
+    if (kmh > 80) return { tone: 'wait', text: '不建议加速抢行，建议等下一个绿灯' };
+    const rounded = Math.max(10, Math.round(kmh / 5) * 5);
+    return { tone: 'go', text: `建议 ${rounded} km/h 不减速通过` };
+  }
+
   function renderNextHud() {
     const hud = $('nextHud');
     if (!hud) return;
@@ -2573,13 +2678,46 @@
     const light = item.light;
     const signal = signalAt(light, Date.now() / 1000);
     const distance = Math.max(0, light.s - (state.plan ? state.plan.fromM : 0));
+    const near = distance <= 500;
     const badge = $('nextBadge');
-    badge.className = `signal-badge ${signal.color === 'red' ? 'red' : signal.color === 'yellow' ? 'orange' : ''}`;
+    badge.className = `signal-badge ${near ? (signal.color === 'red' ? 'red' : signal.color === 'yellow' ? 'orange' : '') : 'muted'}`;
     $('nextName').textContent = light.name;
-    const speed = light.passSpeed || state.settings.averageSpeed;
-    $('nextMeta').textContent = `${formatDistance(distance)} · ${speed} km/h · 预计 ${itemEtaText(item)}${item.pass ? ' 可通行' : ' 等待'}`;
-    $('nextCountdown').textContent = `${Math.max(0, Math.ceil(signal.remainingSec))}s`;
-    $('nextState').textContent = signal.label;
+    $('nextMeta').textContent = `${formatDistance(distance)} · 预计 ${itemEtaText(item)}${item.pass ? ' 可通行' : ' 等待'}`;
+    $('nextCountdown').textContent = near ? `${Math.max(0, Math.ceil(signal.remainingSec))}s` : '—';
+    $('nextState').textContent = near ? signal.label : '500m 内显示';
+    const advice = near ? speedAdvice(light, distance) : null;
+    const adviceEl = $('nextAdvice');
+    if (adviceEl) {
+      adviceEl.hidden = !advice;
+      adviceEl.textContent = advice ? advice.text : '';
+      adviceEl.classList.toggle('wait', Boolean(advice && advice.tone === 'wait'));
+    }
+  }
+
+  function renderStopPanel() {
+    const panel = $('stopPanel');
+    if (!panel) return;
+    const item = nextPlanItem();
+    if (!state.stationary || !item) {
+      panel.hidden = true;
+      return;
+    }
+    const light = item.light;
+    const distance = Math.max(0, light.s - (state.plan ? state.plan.fromM : 0));
+    if (distance > 90) {
+      panel.hidden = true;
+      return;
+    }
+    const signal = signalAt(light, Date.now() / 1000);
+    const advice = speedAdvice(light, distance);
+    panel.hidden = false;
+    panel.className = `stop-panel ${signal.color}`;
+    $('spName').textContent = light.name;
+    $('spPhase').textContent = signal.label;
+    $('spCountdown').textContent = String(Math.max(0, Math.ceil(signal.remainingSec)));
+    $('spMeta').textContent = `距路口 ${formatDistance(distance)} · ${item.pass ? '可通过' : '需等待'}`;
+    $('spAdvice').textContent = advice ? advice.text : (signal.color === 'red' ? '等待绿灯' : '保持低速通过');
+    $('spAdvice').classList.toggle('wait', Boolean(advice && advice.tone === 'wait'));
   }
 
   function renderAll() {
@@ -2587,7 +2725,20 @@
     renderSheet();
     renderMap();
     updateStatusPill();
+    renderLiveSpeed();
+    renderStopPanel();
     renderSettingsUI();
+  }
+
+  function renderLiveSpeed() {
+    const el = $('liveSpeed');
+    if (!el) return;
+    const visible = Boolean(state.current) && !state.stationary && state.current.speedKmh >= 1;
+    el.hidden = !visible;
+    if (visible) {
+      const value = $('liveSpeedValue');
+      if (value) value.textContent = String(Math.max(0, Math.round(state.current.speedKmh)));
+    }
   }
 
   function updateStatusPill() {
@@ -2648,8 +2799,6 @@
     document.querySelectorAll('[data-font]').forEach((button) => {
       button.classList.toggle('active', Number(button.dataset.font) === state.settings.font);
     });
-    const speed = $('averageSpeedValue');
-    if (speed) speed.textContent = String(state.settings.averageSpeed);
     const voiceToggle = $('voiceToggle');
     if (voiceToggle) voiceToggle.checked = state.settings.voice;
     const gpsOffsetToggle = $('gpsOffsetToggle');
@@ -2667,6 +2816,7 @@
     state.activeRoute = id;
     state.plan = null;
     state.nextLightId = null;
+    state.autoFocusedNext = false;
     state.spoken.clear();
     saveState();
     renderAll();
@@ -2696,6 +2846,8 @@
     if (!light) return;
     $('lightName').value = light.name;
     $('detailTitle').textContent = light.name;
+    $('lightCycleInput').value = String(light.cycleSec);
+    $('lightRedInput').value = String(light.redSec);
     updateSimpleSignal(light);
     $('timingSummary').textContent =
       `红灯 ${light.redSec} 秒 · 绿灯 ${light.greenSec} 秒 · 周期 ${light.cycleSec} 秒`;
@@ -2758,60 +2910,24 @@
     renderSimpleDetail();
   }
 
-  function calibrateRedStart() {
+  function saveManualTiming() {
     const route = activeRoute();
     if (!route || !state.detailId) return;
     const light = route.lights.find((item) => item.id === state.detailId);
     if (!light) return;
-    const now = Date.now();
-    let cycle = light.cycleSec;
-    if (light.lastRedAt) {
-      const diff = (now - light.lastRedAt) / 1000;
-      if (diff >= 20 && diff <= 300) cycle = Math.round(diff);
-    }
-    let red = light.redSec;
-    if (light.lastGreenAt && light.lastRedAt && light.lastGreenAt > light.lastRedAt) {
-      const measured = Math.round((light.lastGreenAt - light.lastRedAt) / 1000);
-      if (measured >= 8 && measured <= cycle - 8) red = measured;
-    }
-    red = clamp(red, 10, cycle - 8);
+    const cycle = clamp(Math.round(readNumber($('lightCycleInput').value) || DEFAULT_CYCLE), 20, 240);
+    const red = clamp(Math.round(readNumber($('lightRedInput').value) || DEFAULT_RED), 10, cycle - 8);
     light.cycleSec = cycle;
     light.redSec = red;
     light.greenSec = Math.max(5, cycle - red - YELLOW_SEC);
     light.yellowSec = YELLOW_SEC;
-    light.offsetSec = modulo(Math.round(-now / 1000), cycle);
-    light.lastRedAt = now;
+    light.offsetSec = modulo(light.offsetSec, cycle);
+    light.lastRedAt = null;
     light.lastGreenAt = null;
     saveState();
     renderAll();
     renderSimpleDetail();
-    showToast(`已记录红灯开始 · 周期 ${cycle} 秒`, 2200);
-  }
-
-  function calibrateGreenStart() {
-    const route = activeRoute();
-    if (!route || !state.detailId) return;
-    const light = route.lights.find((item) => item.id === state.detailId);
-    if (!light) return;
-    const now = Date.now();
-    let red = light.redSec;
-    if (light.lastRedAt) {
-      const measured = Math.round((now - light.lastRedAt) / 1000);
-      if (measured >= 5 && measured <= 300) red = measured;
-    }
-    let cycle = light.cycleSec;
-    red = clamp(red, 8, cycle - 8);
-    if (cycle <= red + 8) cycle = red + 40;
-    light.cycleSec = cycle;
-    light.redSec = red;
-    light.greenSec = Math.max(5, cycle - red - YELLOW_SEC);
-    light.yellowSec = YELLOW_SEC;
-    light.offsetSec = modulo(Math.round(red - now / 1000), cycle);
-    light.lastGreenAt = now;
-    saveState();
-    renderAll();
-    renderSimpleDetail();
-    showToast(`已记录绿灯开始 · 红 ${red} 秒 / 绿 ${light.greenSec} 秒`, 2200);
+    showToast(`配时已保存 · 红 ${red}s / 绿 ${light.greenSec}s / 周期 ${cycle}s`, 2200);
   }
 
   function resetLightTiming() {
@@ -2951,6 +3067,8 @@
     renderNextHud();
     updateMarkerStates();
     updateStatusPill();
+    renderLiveSpeed();
+    renderStopPanel();
     updateCardDetails();
     if (state.detailId) updateSimpleSignal();
     maybeSpeak();
@@ -2991,24 +3109,48 @@
     };
     state.lastPositionAt = now;
     ensureCurrentMarker();
+    if (activeRoute() && state.stationary) {
+      const title = $('sheetTitle');
+      if (title) title.textContent = '下一个路口';
+      if (!state.autoFocusedNext) {
+        state.autoFocusedNext = true;
+        focusNextLight();
+        renderSheet();
+      }
+    }
+    if (moving && state.current.speedKmh >= 5) {
+      state.settings.averageSpeed = clamp(
+        Math.round(state.settings.averageSpeed * 0.8 + state.current.speedKmh * 0.2),
+        10,
+        80
+      );
+    }
     if (!activeRoute() && !state.centeredOnCurrent && state.mapReady) {
       centerVisible(state.current.lng, state.current.lat, 13);
       state.centeredOnCurrent = true;
       state.lastAutoViewAt = now;
     }
     if (moving) {
+      const wasStationary = state.stationary;
       state.stationary = false;
+      state.autoFocusedNext = false;
       state.lastMovingAt = now;
+      if (wasStationary && activeRoute()) renderSheet();
       if (activeRoute() && now - state.userInteractedAt > 5000 && now - state.lastAutoViewAt > 2400) {
         centerVisible(state.current.lng, state.current.lat, 17);
         state.lastAutoViewAt = now;
       }
     } else if (!state.stationary && now - state.lastMovingAt > 4500) {
       state.stationary = true;
-      if (activeRoute()) fitPath(activeRoute().path);
+      if (activeRoute()) {
+        focusNextLight();
+        renderSheet();
+      }
     }
     planForActiveRoute();
     renderNextHud();
+    renderLiveSpeed();
+    renderStopPanel();
     updateMarkerStates();
     updateStatusPill();
     maybeSpeak();
@@ -3042,6 +3184,16 @@
       state.gpsError = true;
       updateStatusPill();
     }
+  }
+
+  function focusNextLight() {
+    if (!state.plan && activeRoute()) planForActiveRoute();
+    const item = nextPlanItem();
+    if (item && item.light) {
+      centerVisible(item.light.lng, item.light.lat, 16);
+      return;
+    }
+    if (state.current) centerVisible(state.current.lng, state.current.lat, 16);
   }
 
   function fitActiveRoute() {
@@ -3162,6 +3314,9 @@
         if (state.nextLightId) openDetail(state.nextLightId);
       }
     });
+    $('stopPanel').addEventListener('click', () => {
+      if (state.nextLightId) openDetail(state.nextLightId);
+    });
     $('statusPill').addEventListener('click', () => {
       state.gpsNotified = false;
       startGps();
@@ -3230,7 +3385,6 @@
       }
     });
 
-    $('speedChip').addEventListener('click', openSettings);
     $('emptyAction').addEventListener('click', () => {
       if (state.endpoints.start && state.endpoints.end) planRoutes();
       else openSetup();
@@ -3261,8 +3415,8 @@
     $('detailPrev').addEventListener('click', () => navigateDetail(-1));
     $('detailNext').addEventListener('click', () => navigateDetail(1));
     $('detailClose').addEventListener('click', () => closeDetail());
-    $('calibrateRed').addEventListener('click', calibrateRedStart);
-    $('calibrateGreen').addEventListener('click', calibrateGreenStart);
+    $('lightCycleInput').addEventListener('change', saveManualTiming);
+    $('lightRedInput').addEventListener('change', saveManualTiming);
     $('resetLightTiming').addEventListener('click', resetLightTiming);
     $('deleteLight').addEventListener('click', deleteCurrentLight);
     $('lightName').addEventListener('change', saveLightName);
@@ -3308,8 +3462,6 @@
     document.querySelectorAll('[data-font]').forEach((button) => {
       button.addEventListener('click', () => setFont(button.dataset.font));
     });
-    $('speedMinus').addEventListener('click', () => adjustAverageSpeed(-5));
-    $('speedPlus').addEventListener('click', () => adjustAverageSpeed(5));
     $('editEndpointsBtn').addEventListener('click', () => {
       closeSettings();
       openSetup();
@@ -3374,6 +3526,7 @@
     renderSheet();
     updateSheetMetrics();
     renderBroadcastButton();
+    renderLiveSpeed();
     syncSetupFields();
     loadAMap();
     startGps();
