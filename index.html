@@ -3012,10 +3012,10 @@
         learned = true;
       }
     }
-    const target = color === 'red' ? 0 : light.redSec;
     light.cycleSec = clamp(round1(light.cycleSec), 20, 240);
     light.redSec = clamp(round1(light.redSec), 10, light.cycleSec - 8);
     light.greenSec = round1(Math.max(5, light.cycleSec - light.redSec - YELLOW_SEC));
+    const target = color === 'red' ? 0 : light.redSec;
     light.offsetSec = modulo(target - timestamp / 1000, light.cycleSec);
     light.lastSyncAt = timestamp;
     light.lastSyncColor = color;
