@@ -1219,6 +1219,9 @@
       <div class="setting-card">
         <h4>数据</h4>
         <p class="field-hint" style="margin:0 0 8px">路线、路口与设置只保存在这台设备的浏览器中。换网址或清理浏览器数据会丢失。</p>
+        <div class="button-stack" style="margin-bottom:8px">
+          <button id="dedupeLightsBtn" class="secondary-btn" type="button">清理重复红绿灯</button>
+        </div>
         <button id="clearDataBtn" class="danger-btn" type="button">清除本地路线数据</button>
       </div>
 
@@ -1675,6 +1678,33 @@
     };
     work.lights = rebuild(work);
     home.lights = rebuild(home);
+  }
+
+  function dedupeRouteLights(silent = true) {
+    const routes = [state.routes.toWork, state.routes.toHome].filter(Boolean);
+    const removeIds = new Set();
+    for (const route of routes) {
+      const sorted = route.lights.slice().sort((a, b) => a.s - b.s);
+      const kept = [];
+      for (const light of sorted) {
+        const duplicate = kept.find((item) => haversineM(item.lng, item.lat, light.lng, light.lat) < 50);
+        if (!duplicate) {
+          kept.push(light);
+          continue;
+        }
+        const keepLight = (light.lastSyncAt || 0) >= (duplicate.lastSyncAt || 0) ? light : duplicate;
+        const dropLight = keepLight === light ? duplicate : light;
+        removeIds.add(dropLight.id);
+        if (keepLight === light) {
+          const index = kept.indexOf(duplicate);
+          if (index >= 0) kept[index] = light;
+        }
+      }
+    }
+    for (const id of removeIds) removeSharedLight(id);
+    for (const route of routes) route.lights.sort((a, b) => a.s - b.s);
+    if (removeIds.size && !silent) saveState();
+    return removeIds.size;
   }
 
   function mirrorLightToRoutes(light) {
@@ -2855,6 +2885,7 @@
       state.lastRouteS = null;
       state.turnCache = {};
       mergeSharedLights();
+      dedupeRouteLights(true);
       if (!state.routes[state.activeRoute]) state.activeRoute = 'toWork';
       const saved = saveState();
       if (state.sheetCollapsed) setSheetCollapsed(false, { fit: false });
@@ -4285,6 +4316,14 @@
     document.querySelectorAll('[data-rate]').forEach((button) => {
       button.addEventListener('click', () => setRate(button.dataset.rate));
     });
+    $('dedupeLightsBtn').addEventListener('click', () => {
+      if (!window.confirm('清理同一路线 50 米内的重复红绿灯？清理后编号会自动重排。')) return;
+      mergeSharedLights();
+      const removed = dedupeRouteLights(false);
+      saveState();
+      renderAll();
+      showToast(removed ? `已删除 ${removed} 个重复红绿灯，编号已重排` : '没有发现重复红绿灯', 2400);
+    });
     $('clearDataBtn').addEventListener('click', clearLocalData);
 
     window.addEventListener('resize', () => {
@@ -4316,6 +4355,11 @@
   function init() {
     loadState();
     mergeSharedLights();
+    const removedDuplicates = dedupeRouteLights(true);
+    if (removedDuplicates) {
+      saveState();
+      setTimeout(() => showToast(`已自动清理 ${removedDuplicates} 个重复红绿灯，编号已重排`, 2800), 1000);
+    }
     loadLearning();
     applySettings();
     bindEvents();
