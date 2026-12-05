@@ -1681,28 +1681,22 @@
   }
 
   function dedupeRouteLights(silent = true) {
-    const routes = [state.routes.toWork, state.routes.toHome].filter(Boolean);
+    const route = activeRoute();
+    if (!route) return 0;
+    const sorted = route.lights.slice().sort((a, b) => a.s - b.s);
     const removeIds = new Set();
-    for (const route of routes) {
-      const sorted = route.lights.slice().sort((a, b) => a.s - b.s);
-      const kept = [];
-      for (const light of sorted) {
-        const duplicate = kept.find((item) => haversineM(item.lng, item.lat, light.lng, light.lat) < 50);
-        if (!duplicate) {
-          kept.push(light);
-          continue;
-        }
-        const keepLight = (light.lastSyncAt || 0) >= (duplicate.lastSyncAt || 0) ? light : duplicate;
-        const dropLight = keepLight === light ? duplicate : light;
-        removeIds.add(dropLight.id);
-        if (keepLight === light) {
-          const index = kept.indexOf(duplicate);
-          if (index >= 0) kept[index] = light;
+    for (let i = 0; i < sorted.length; i++) {
+      if (removeIds.has(sorted[i].id)) continue;
+      for (let j = i + 1; j < sorted.length; j++) {
+        if (removeIds.has(sorted[j].id)) continue;
+        if (haversineM(sorted[i].lng, sorted[i].lat, sorted[j].lng, sorted[j].lat) < 50) {
+          removeIds.add(sorted[i].id);
+          break;
         }
       }
     }
     for (const id of removeIds) removeSharedLight(id);
-    for (const route of routes) route.lights.sort((a, b) => a.s - b.s);
+    route.lights.sort((a, b) => a.s - b.s);
     if (removeIds.size && !silent) saveState();
     return removeIds.size;
   }
