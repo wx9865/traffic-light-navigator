@@ -335,6 +335,23 @@
   .number-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .number-field span { color: var(--text-3); font-size: .60rem; font-weight: 600; }
 
+  .sync-box { margin: 0 0 12px; padding: 11px 12px; border-radius: 16px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); }
+  .sync-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .sync-head b { font-size: .68rem; font-weight: 720; color: var(--text); }
+  .sync-head span { font-size: .56rem; font-weight: 600; color: var(--text-3); }
+  .sync-head span.warn { color: var(--red); }
+  .sync-box p { margin: 4px 0 8px; color: var(--text-2); font-size: .58rem; line-height: 1.4; }
+  .sync-actions { display: flex; gap: 7px; }
+  .sync-actions button {
+    flex: 1; height: 34px; border-radius: 11px;
+    border: 1px solid var(--line);
+    background: var(--bg-elevated-strong);
+    color: var(--text); font-size: .64rem; font-weight: 700;
+  }
+  .sync-actions button:first-child { color: var(--red); }
+  .sync-actions button:last-child { color: #248A3D; }
+  html[data-theme="dark"] .sync-actions button:last-child { color: #30D158; }
+
   .hint {
     position: absolute;
     top: calc(186px + env(safe-area-inset-top, 0px));
@@ -1008,17 +1025,26 @@
       <div class="timing-inputs">
         <div class="timing-input-row">
           <label for="lightCycleInput">信号周期</label>
-          <div class="number-field"><input id="lightCycleInput" type="number" min="20" max="240" step="5" inputmode="numeric"><span>秒</span></div>
+          <div class="number-field"><input id="lightCycleInput" type="number" min="20" max="240" step="0.1" inputmode="decimal"><span>秒</span></div>
         </div>
         <div class="timing-input-row">
           <label for="lightRedInput">红灯时长</label>
-          <div class="number-field"><input id="lightRedInput" type="number" min="10" max="180" step="5" inputmode="numeric"><span>秒</span></div>
+          <div class="number-field"><input id="lightRedInput" type="number" min="10" max="180" step="0.5" inputmode="decimal"><span>秒</span></div>
         </div>
       </div>
 
       <p class="field-hint" style="text-align:center;margin:2px 8px 12px">绿灯时长自动计算：周期 − 红灯 − 3 秒黄灯。</p>
 
       <div class="timing-summary" id="timingSummary">—</div>
+
+      <div class="sync-box">
+        <div class="sync-head"><b>漂移对时</b><span id="syncAge">未对时</span></div>
+        <p>不用重填配时。在变灯瞬间点一下，只校正当前相位；连续两次同色对时可学习周期。</p>
+        <div class="sync-actions">
+          <button id="syncRed" type="button">刚变红</button>
+          <button id="syncGreen" type="button">刚变绿</button>
+        </div>
+      </div>
 
       <div class="detail-footer">
         <button id="resetLightTiming" class="secondary-btn" type="button">恢复默认配时</button>
@@ -1071,6 +1097,13 @@
           <div><div class="label">大陆定位纠偏</div><div class="sub">把浏览器 GPS 坐标转换为高德地图坐标；如定位偏移可关闭</div></div>
           <div class="switch">
             <input id="gpsOffsetToggle" type="checkbox">
+            <span class="track"></span><span class="knob"></span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="label">起步自动对时</div><div class="sub">在路口等灯后起步时，用起步时刻校正相位</div></div>
+          <div class="switch">
+            <input id="autoSyncToggle" type="checkbox">
             <span class="track"></span><span class="knob"></span>
           </div>
         </div>
@@ -1143,6 +1176,7 @@
   const $ = (id) => document.getElementById(id);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const round6 = (value) => Math.round(Number(value) * 1e6) / 1e6;
+  const round1 = (value) => Math.round(Number(value) * 10) / 10;
   const modulo = (value, base) => ((value % base) + base) % base;
   const pad2 = (value) => String(value).padStart(2, '0');
   const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -1164,7 +1198,8 @@
       averageSpeed: 40,
       voice: true,
       rate: 1,
-      gpsOffset: true
+      gpsOffset: true,
+      autoSync: true
     },
     endpoints: { start: null, end: null },
     routes: { toWork: null, toHome: null },
@@ -1191,6 +1226,7 @@
     sheetCollapsed: false,
     voiceActive: false,
     autoFocusedNext: false,
+    stopContext: null,
     detailId: null,
     detailRouteId: null,
     detailAutoEta: '',
@@ -1263,10 +1299,10 @@
   }
 
   function normalizeTiming(source, fallbackCycle = DEFAULT_CYCLE) {
-    const cycle = clamp(Math.round(Number(source && source.cycleSec) || fallbackCycle), 20, 240);
+    const cycle = clamp(round1(Number(source && source.cycleSec) || fallbackCycle), 20, 240);
     const yellow = YELLOW_SEC;
-    let red = clamp(Math.round(Number(source && source.redSec) || DEFAULT_RED), 10, cycle - yellow - 5);
-    const green = clamp(Math.round(Number(source && source.greenSec) || (cycle - red - yellow)), 5, cycle - red - yellow);
+    let red = clamp(round1(Number(source && source.redSec) || DEFAULT_RED), 10, cycle - yellow - 5);
+    const green = clamp(round1(Number(source && source.greenSec) || (cycle - red - yellow)), 5, cycle - red - yellow);
     return { cycleSec: cycle, redSec: red, greenSec: green, yellowSec: yellow };
   }
 
@@ -1295,13 +1331,15 @@
       redSec: timing.redSec,
       greenSec: timing.greenSec,
       yellowSec: timing.yellowSec,
-      offsetSec: modulo(Math.round(Number(source.offsetSec) || 0), timing.cycleSec),
+      offsetSec: modulo(round1(Number(source.offsetSec) || 0), timing.cycleSec),
       passSpeed: clamp(Math.round(Number(source.passSpeed) || 40), 5, 120),
       etaOverride: /^\d{2}:\d{2}$/.test(String(source.etaOverride || '')) ? source.etaOverride : null,
       passOverride,
       actual,
       lastRedAt: Number(source.lastRedAt) > 0 ? Number(source.lastRedAt) : null,
-      lastGreenAt: Number(source.lastGreenAt) > 0 ? Number(source.lastGreenAt) : null
+      lastGreenAt: Number(source.lastGreenAt) > 0 ? Number(source.lastGreenAt) : null,
+      lastSyncAt: Number(source.lastSyncAt) > 0 ? Number(source.lastSyncAt) : null,
+      lastSyncColor: ['red', 'green'].includes(source.lastSyncColor) ? source.lastSyncColor : null
     };
   }
 
@@ -1339,6 +1377,7 @@
         state.settings.voice = s.voice !== false;
         state.settings.rate = [0.85, 1, 1.2].includes(Number(s.rate)) ? Number(s.rate) : 1;
         state.settings.gpsOffset = s.gpsOffset !== false;
+        state.settings.autoSync = s.autoSync !== false;
       }
       state.endpoints.start = normalizeEndpoint(data.endpoints && data.endpoints.start);
       state.endpoints.end = normalizeEndpoint(data.endpoints && data.endpoints.end);
@@ -1502,6 +1541,11 @@
     if (!Number.isFinite(distanceM)) return '—';
     if (distanceM < 1000) return `${Math.round(distanceM)} m`;
     return `${(distanceM / 1000).toFixed(1)} km`;
+  }
+
+  function formatTimingValue(value) {
+    const number = Number(value) || 0;
+    return Number.isInteger(number) ? String(number) : number.toFixed(1);
   }
 
   function formatClock(timestampMs) {
@@ -2803,6 +2847,8 @@
     if (voiceToggle) voiceToggle.checked = state.settings.voice;
     const gpsOffsetToggle = $('gpsOffsetToggle');
     if (gpsOffsetToggle) gpsOffsetToggle.checked = state.settings.gpsOffset !== false;
+    const autoSyncToggle = $('autoSyncToggle');
+    if (autoSyncToggle) autoSyncToggle.checked = state.settings.autoSync !== false;
     document.querySelectorAll('[data-rate]').forEach((button) => {
       button.classList.toggle('active', Number(button.dataset.rate) === state.settings.rate);
     });
@@ -2817,6 +2863,7 @@
     state.plan = null;
     state.nextLightId = null;
     state.autoFocusedNext = false;
+    state.stopContext = null;
     state.spoken.clear();
     saveState();
     renderAll();
@@ -2850,7 +2897,23 @@
     $('lightRedInput').value = String(light.redSec);
     updateSimpleSignal(light);
     $('timingSummary').textContent =
-      `红灯 ${light.redSec} 秒 · 绿灯 ${light.greenSec} 秒 · 周期 ${light.cycleSec} 秒`;
+      `红灯 ${formatTimingValue(light.redSec)} 秒 · 绿灯 ${formatTimingValue(light.greenSec)} 秒 · 周期 ${formatTimingValue(light.cycleSec)} 秒`;
+    const syncAge = $('syncAge');
+    if (syncAge) {
+      const text = light.lastSyncAt
+        ? formatSyncAge(Date.now() - light.lastSyncAt)
+        : '未对时';
+      syncAge.textContent = text;
+      syncAge.classList.toggle('warn', !light.lastSyncAt || Date.now() - light.lastSyncAt > 30 * 60 * 1000);
+    }
+  }
+
+  function formatSyncAge(elapsedMs) {
+    const minutes = Math.floor(elapsedMs / 60000);
+    if (minutes < 1) return '刚刚对时';
+    if (minutes < 60) return `${minutes} 分钟前对时`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours} 小时前对时 · 建议重新对时`;
   }
 
   function updateSimpleSignal(light) {
@@ -2860,7 +2923,7 @@
     const dot = $('simpleSignalDot');
     if (dot) dot.className = `ss-dot ${signal.color === 'green' ? 'green' : signal.color === 'yellow' ? 'yellow' : ''}`;
     $('simpleSignalTitle').textContent = signal.label;
-    $('simpleSignalMeta').textContent = `红了 ${target.redSec}s · 绿了 ${target.greenSec}s · 周期 ${target.cycleSec}s`;
+    $('simpleSignalMeta').textContent = `红 ${formatTimingValue(target.redSec)}s · 绿 ${formatTimingValue(target.greenSec)}s · 周期 ${formatTimingValue(target.cycleSec)}s`;
     $('simpleSignalCountdown').textContent = `${Math.max(0, Math.ceil(signal.remainingSec))}s`;
   }
 
@@ -2915,19 +2978,73 @@
     if (!route || !state.detailId) return;
     const light = route.lights.find((item) => item.id === state.detailId);
     if (!light) return;
-    const cycle = clamp(Math.round(readNumber($('lightCycleInput').value) || DEFAULT_CYCLE), 20, 240);
-    const red = clamp(Math.round(readNumber($('lightRedInput').value) || DEFAULT_RED), 10, cycle - 8);
+    const cycle = clamp(round1(readNumber($('lightCycleInput').value) || DEFAULT_CYCLE), 20, 240);
+    const red = clamp(round1(readNumber($('lightRedInput').value) || DEFAULT_RED), 10, cycle - 8);
     light.cycleSec = cycle;
     light.redSec = red;
-    light.greenSec = Math.max(5, cycle - red - YELLOW_SEC);
+    light.greenSec = round1(Math.max(5, cycle - red - YELLOW_SEC));
     light.yellowSec = YELLOW_SEC;
     light.offsetSec = modulo(light.offsetSec, cycle);
+    light.lastSyncAt = null;
+    light.lastSyncColor = null;
     light.lastRedAt = null;
     light.lastGreenAt = null;
     saveState();
     renderAll();
     renderSimpleDetail();
-    showToast(`配时已保存 · 红 ${red}s / 绿 ${light.greenSec}s / 周期 ${cycle}s`, 2200);
+    showToast(`配时已保存 · 红 ${formatTimingValue(red)}s / 绿 ${formatTimingValue(light.greenSec)}s / 周期 ${formatTimingValue(cycle)}s`, 2400);
+  }
+
+  function syncPhase(color, options = {}) {
+    const route = activeRoute();
+    if (!route || !state.detailId) return;
+    const light = route.lights.find((item) => item.id === state.detailId);
+    if (!light) return;
+    const timestamp = Number(options.at) > 0 ? Number(options.at) : Date.now();
+    let learned = false;
+    if (options.learn !== false && light.lastSyncAt && light.lastSyncColor === color) {
+      const interval = (timestamp - light.lastSyncAt) / 1000;
+      if (interval >= 30 && interval <= 240) {
+        const cycle = clamp(round1(interval), 20, 240);
+        light.cycleSec = cycle;
+        light.redSec = clamp(round1(light.redSec), 10, cycle - 8);
+        light.greenSec = round1(Math.max(5, cycle - light.redSec - YELLOW_SEC));
+        learned = true;
+      }
+    }
+    const target = color === 'red' ? 0 : light.redSec;
+    light.cycleSec = clamp(round1(light.cycleSec), 20, 240);
+    light.redSec = clamp(round1(light.redSec), 10, light.cycleSec - 8);
+    light.greenSec = round1(Math.max(5, light.cycleSec - light.redSec - YELLOW_SEC));
+    light.offsetSec = modulo(target - timestamp / 1000, light.cycleSec);
+    light.lastSyncAt = timestamp;
+    light.lastSyncColor = color;
+    light.lastRedAt = color === 'red' ? timestamp : null;
+    light.lastGreenAt = color === 'green' ? timestamp : null;
+    saveState();
+    renderAll();
+    renderSimpleDetail();
+    showToast(
+      learned
+        ? `已对时，学习周期 ${formatTimingValue(light.cycleSec)} 秒`
+        : `已对时 · 当前${color === 'red' ? '红灯' : '绿灯'}`,
+      2200
+    );
+  }
+
+  function autoSyncLight(light, timestamp) {
+    if (!light) return;
+    light.cycleSec = clamp(round1(light.cycleSec), 20, 240);
+    light.redSec = clamp(round1(light.redSec), 10, light.cycleSec - 8);
+    light.greenSec = round1(Math.max(5, light.cycleSec - light.redSec - YELLOW_SEC));
+    light.offsetSec = modulo(light.redSec - timestamp / 1000, light.cycleSec);
+    light.lastSyncAt = timestamp;
+    light.lastSyncColor = 'green';
+    saveState();
+    renderNextHud();
+    renderStopPanel();
+    if (state.detailId === light.id) renderSimpleDetail();
+    showToast('已按起步时间自动对时', 1800);
   }
 
   function resetLightTiming() {
@@ -2942,6 +3059,8 @@
     light.offsetSec = 0;
     light.lastRedAt = null;
     light.lastGreenAt = null;
+    light.lastSyncAt = null;
+    light.lastSyncColor = null;
     saveState();
     renderAll();
     renderSimpleDetail();
@@ -3135,6 +3254,15 @@
       state.stationary = false;
       state.autoFocusedNext = false;
       state.lastMovingAt = now;
+      if (wasStationary && state.stopContext && state.settings.autoSync) {
+        const context = state.stopContext;
+        if (now - context.startedAt >= 6000 && context.wasRed) {
+          const route = activeRoute();
+          const light = route && route.lights.find((item) => item.id === context.lightId);
+          if (light) autoSyncLight(light, now);
+        }
+      }
+      state.stopContext = null;
       if (wasStationary && activeRoute()) renderSheet();
       if (activeRoute() && now - state.userInteractedAt > 5000 && now - state.lastAutoViewAt > 2400) {
         centerVisible(state.current.lng, state.current.lat, 17);
@@ -3145,6 +3273,18 @@
       if (activeRoute()) {
         focusNextLight();
         renderSheet();
+        const stopItem = nextPlanItem();
+        if (stopItem) {
+          const stopDistance = Math.max(0, stopItem.light.s - (state.plan ? state.plan.fromM : 0));
+          if (stopDistance <= 90) {
+            const stopSignal = signalAt(stopItem.light, now / 1000);
+            state.stopContext = {
+              lightId: stopItem.light.id,
+              startedAt: now,
+              wasRed: stopSignal.color === 'red'
+            };
+          }
+        }
       }
     }
     planForActiveRoute();
@@ -3417,6 +3557,8 @@
     $('detailClose').addEventListener('click', () => closeDetail());
     $('lightCycleInput').addEventListener('change', saveManualTiming);
     $('lightRedInput').addEventListener('change', saveManualTiming);
+    $('syncRed').addEventListener('click', () => syncPhase('red'));
+    $('syncGreen').addEventListener('click', () => syncPhase('green'));
     $('resetLightTiming').addEventListener('click', resetLightTiming);
     $('deleteLight').addEventListener('click', deleteCurrentLight);
     $('lightName').addEventListener('change', saveLightName);
@@ -3478,6 +3620,11 @@
       state.centeredOnCurrent = false;
       startGps();
       showToast(event.target.checked ? '已开启大陆定位纠偏' : '已关闭大陆定位纠偏', 1800);
+    });
+    $('autoSyncToggle').addEventListener('change', (event) => {
+      state.settings.autoSync = event.target.checked;
+      saveState();
+      showToast(event.target.checked ? '已开启起步自动对时' : '已关闭起步自动对时', 1800);
     });
     $('testVoiceBtn').addEventListener('click', () => {
       if (!state.settings.voice) {
